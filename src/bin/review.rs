@@ -43,7 +43,7 @@ struct Args {
     #[arg(long)]
     worktree_dir: Option<PathBuf>,
 
-    #[arg(long, default_value = "third_party/prompts/kernel")]
+    #[arg(long, default_value = "third_party/prompts/nietzschedb")]
     prompts: PathBuf,
 
     /// If set, only review the patch with this index (1-based usually).

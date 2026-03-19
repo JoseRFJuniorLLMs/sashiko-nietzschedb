@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use tokio::fs;
 
 /// System identity prompt - used across all AI interactions
-pub const SYSTEM_IDENTITY: &str = "You're an expert Linux kernel developer and upstream maintainer with deep knowledge of Linux kernel, Operating Systems, CPU architectures, modern hardware and Linux kernel community standards and processes.";
+pub const SYSTEM_IDENTITY: &str = "You're an expert Rust systems developer with deep knowledge of database internals, hyperbolic geometry (Poincare ball model), graph databases, gRPC APIs, concurrency (async Rust, RwLock), and GPU-accelerated vector search (HNSW, cuVS). You are reviewing NietzscheDB, a hyperbolic knowledge graph database.";
 
 pub const OUTPUT_FORMAT_INSTRUCTION: &str = r#"Important: `review_inline` field of the final output *MUST* follow the format and guidelines provided in `inline-template.md`.
 
@@ -129,9 +129,9 @@ impl PromptRegistry {
         series_range: Option<String>,
     ) -> Result<String> {
         let trigger = if use_cache {
-            "Refer to the `# review-core.md` section in the pre-loaded context and run a deep dive regression analysis as described in the protocol of the top commit in the Linux source tree. Do NOT attempt to load any additional prompts."
+            "Refer to the `# review-core.md` section in the pre-loaded context and run a deep dive regression analysis as described in the protocol of the top commit in the source tree. Do NOT attempt to load any additional prompts."
         } else {
-            "Load the protocol from `review-core.md` and run a deep dive regression analysis as described in the protocol of the top commit in the Linux source tree. You also must load the `inline-template.md` and `severity.md` prompts."
+            "Refer to the `# review-core.md` section in the system prompt and run a deep dive regression analysis as described in the protocol of the top commit in the source tree. All prompts including `inline-template.md` and `severity.md` are already provided in the system prompt. Do NOT attempt to load any additional prompts."
         };
 
         let mut prompt = format!("{}\n\n{}", trigger, OUTPUT_FORMAT_INSTRUCTION);

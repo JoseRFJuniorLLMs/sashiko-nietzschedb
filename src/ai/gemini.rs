@@ -263,6 +263,8 @@ impl GeminiClient {
         }
         let client = reqwest::Client::builder()
             .default_headers(headers)
+            .timeout(Duration::from_secs(300))
+            .connect_timeout(Duration::from_secs(30))
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
 

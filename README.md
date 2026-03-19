@@ -1,197 +1,102 @@
-# Sashiko
+# Sashiko for NietzscheDB
 
-![Sashiko Logo](static/logo.png)
+> Fork of [Google's Sashiko](https://github.com/sashiko-dev/sashiko) adapted for **NietzscheDB** — a hyperbolic knowledge graph database.
 
-> **Sashiko** (刺し子, literally "little stabs") is a form of decorative reinforcement stitching from Japan. Originally used to reinforce points of wear or to repair worn places or tears with patches, here it represents our mission to reinforce the Linux kernel through automated, intelligent patch review.
+Sashiko is an AI-powered automated code review system. This fork replaces the Linux kernel prompts and configuration with NietzscheDB-specific analysis, covering:
 
-Sashiko is an automated system designed to assist in the review of Linux kernel patches. It ingests patches from mailing lists, analyzes them using AI-powered prompts, and provides feedback to help maintainers and developers ensure code quality and adherence to kernel standards.
+- **Poincare ball geometry** (norm constraints, magnitude = hierarchy depth)
+- **HNSW index** correctness (hyperbolic distance, dimension matching)
+- **AQL parsing** (Agent Query Language — IMPRINT, TRACE, FADE, REFLECT, etc.)
+- **Concurrency** (async Rust, RwLock ordering, deadlock detection)
+- **gRPC API** (tonic error mapping, UUID validation, proto field population)
+- **Bincode serialization** (V0/V1/V1.5/V2 version migration)
+- **GPU acceleration** (cuVS/CUDA vector search)
 
-## Quality of reviews
+## What Changed from Upstream
 
-Sashiko is not perfect, but in our measurements the quality of reviews is high:
-in our tests sashiko was able to find 45.2% (with Gemini 3.1 Pro) of bugs based on unfiltered last 1000 upstream commits with Fixed: tags.
-In some sense, it's already above the human level given that 100% of these bugs made it through human-driven code reviews and were accepted to the main tree.
-The rate of false positives is harder to measure, but based on limited manual reviews it's well within 20% range and the majority of it is a gray zone.
+- **System identity**: Rust systems developer with NietzscheDB domain knowledge (instead of Linux kernel)
+- **Prompts**: `third_party/prompts/nietzschedb/` with NietzscheDB-specific review protocol, severity levels, technical patterns, and inline template
+- **Prompt inlining**: System message includes full prompt context (no file-loading by the LLM)
+- **Default paths**: All references point to NietzscheDB repository
+- **HTTP timeout**: 5-minute timeout for large reviews
 
-Please, note that as with any other LLM-based tools, Sashiko's output is probabilistic: it might find or not find bugs (or find other bugs) with the same input.
-
-## Features
-
-- **Automated Ingestion**: Monitors mailing lists (using `lore.kernel.org`) for new patch submissions.
-- **Manual Ingestion**: Can ingest patches from a local git repository.
-- **Self-contained**: Doesn't depend on 3rd-party tools and can work with various LLM providers (Gemini and Claude are currently supported).
-- **Web interface and CLI**: Provides a web interface and a CLI tool. Email support will be added soon.
-
-## Prompts
-
-Sashiko is based on the set of carefully crafted prompts to guide the AI in its reviews. These prompts were initially created by Chris Mason and are developed by the community of developers in a separate repository:
-
-*   [**review-prompts**](https://github.com/masoncl/review-prompts)
-
-## Important Disclaimers
-
-Before using Sashiko, please be aware of the following:
-
-### 1. Data Privacy and Code Sharing
-Sashiko operates by sending patch data and potentially extensive portions of the Linux kernel git history to your configured Large Language Model (LLM) provider.
-*   **What is shared:** This may include not just the patch being reviewed, but also related commits, file contents, and other context from the configured kernel repository to provide the LLM with sufficient context.
-*   **Your responsibility:** You must ensure you are authorized and comfortable sharing this code and data with the third-party LLM provider.
-*   **Liability:** The authors of Sashiko assume no responsibility for any consequences regarding data privacy, confidentiality, or intellectual property rights resulting from the transmission of this data.
-
-### 2. Operational Costs
-Running an automated review system like Sashiko can be computationally expensive and may incur significant API costs.
-*   **Cost factors:** The total cost depends heavily on the volume of patches reviewed, the complexity of individual patches, and the pricing model of your chosen LLM provider and specific model.
-*   **Monitoring:** It is the user's sole responsibility to monitor token usage and billing. While Sashiko may provide usage estimates, these are approximations and should not be relied upon for billing purposes.
-*   **Liability:** The authors of Sashiko are not responsible for any financial costs, fees, or unexpected charges incurred by the use of this software.
-
-## Prerequisites
-
-- **Rust**: Version 1.86 or later.
-- **Git**: For managing the repository and kernel tree.
-- **LLM Provider API Key**: Access to an LLM provider (e.g., Google's Gemini or Anthropic's Claude).
-
-## Setup
-
-1.  **Clone the repository**:
-    ```bash
-    git clone --recursive https://github.com/rgushchin/sashiko.git
-    cd sashiko
-    ```
-    *Note: The `--recursive` flag is important to initialize the `linux` kernel source submodule.*
-
-2.  **Configuration**:
-    Copy `Settings.toml` to customize your configuration. The default `Settings.toml` includes sections for:
-    *   **Database**: SQLite database path (`sashiko.db`).
-    *   **NNTP**: Server details and groups to monitor.
-    *   **AI**: Provider and model selection.
-    *   **Server**: API server host and port.
-    *   **Git**: Path to the reference kernel repository.
-    *   **Review**: Concurrency and worktree settings.
-
-    ### Configuring the LLM Provider
-
-    Sashiko supports multiple LLM providers (e.g. `gemini`). You must configure the provider and model in `Settings.toml`. There are no default values, so please set them explicitly.
-
-    Example `Settings.toml` configuration for Gemini:
-
-    ```toml
-    [ai]
-    provider = "gemini"
-    model = "gemini-3.1-pro-preview"
-    # Optional settings
-    # max_input_tokens = 950000
-    # temperature = 1.0
-    ```
-
-    You can also configure settings via environment variables using the `SASHIKO` prefix and double underscores for nesting (e.g., `SASHIKO_AI__PROVIDER=gemini`).
-
-    **Important**: You must set the `LLM_API_KEY` environment variable with your provider's API key.
-    ```bash
-    export LLM_API_KEY="your_api_key_here"
-    ```
-
-    ### Claude Setup
-
-    Sashiko supports Anthropic's Claude models via the Claude API.
-
-    **Get an API key**: https://console.anthropic.com/
-
-    **Configure environment**:
-    ```bash
-    export ANTHROPIC_API_KEY="sk-ant-..."
-    # Or use the generic key (LLM_API_KEY serves as fallback):
-    export LLM_API_KEY="sk-ant-..."
-    ```
-
-    **Update Settings.toml**:
-    ```toml
-    [ai]
-    provider = "claude"
-    model = "claude-sonnet-4-5"
-    max_input_tokens = 180000
-
-    [ai.claude]
-    prompt_caching = true
-    ```
-
-    **Features**:
-    - Automatic prompt caching (5-minute TTL) reduces costs for repeated context
-    - Full tool/function calling support for git operations
-    - Automatic retry logic for rate limits and API overload
-    - 200K context window for claude-sonnet-4-5 (use max_input_tokens = 180000 for safety margin)
-
-3.  **Build**:
-    ```bash
-    cargo build --release
-    ```
-
-## Usage
-
-Sashiko consists of two main components: the **Daemon** and the **CLI**.
-
-### 1. Daemon
-
-The daemon is responsible for monitoring mailing lists, managing the database, and coordinating the AI review process. It also provides a Web UI and an API for the CLI.
-
-To start the daemon:
+## Quick Start
 
 ```bash
-cargo run
-```
-### 2. CLI
+# Clone
+git clone https://github.com/user/sashiko-nietzschedb.git
+cd sashiko-nietzschedb
 
-The CLI allows you to interact with the running Sashiko daemon from your terminal.
+# Build
+cargo build --release
 
-To run the CLI:
+# Configure Settings.toml
+# - Set [git] repository_path to your NietzscheDB clone
+# - Set [ai] provider and model
 
-```bash
-cargo run --bin sashiko-cli -- [COMMAND]
-```
+# Set API key
+export GEMINI_API_KEY="your_key"   # For Gemini
+# or
+export ANTHROPIC_API_KEY="sk-ant-..."  # For Claude
 
-**Commands:**
-
-- **`submit [INPUT]`**: Submit a patch or range for review.
-  - `INPUT` can be a file path (mbox), a commit SHA, or a range (e.g., `HEAD~3..HEAD`).
-  - If `INPUT` is omitted and stdin is piped, it reads an mbox from stdin.
-  - If `INPUT` is omitted and stdin is a terminal, it defaults to the current `HEAD`.
-- **`status`**: Show the current server status and queue statistics.
-- **`list [FILTER]`**: List recent patchsets.
-  - `FILTER` can be a status (e.g., `pending`, `failed`, `reviewed`) or a search term.
-- **`show [ID]`**: Show detailed information about a patchset and its AI review.
-  - `ID` defaults to `latest`.
-
-### 3. Web Interface
-
-Once the daemon is running, you can access the Web UI, the daemon will print the
-URL to access it from localhost.
-
-## Contributing
-
-This project uses the Developer Certificate of Origin (DCO). All contributions must include a `Signed-off-by` line to certify that you wrote the code or have the right to contribute it.
-
-You can automatically add this line by using the `-s` flag when committing:
-
-```bash
-git commit -s
+# Review a commit
+echo '{"id":1,"subject":"your commit","patches":[{"index":1,"diff":"...","subject":"...","author":"...","commit_id":"SHA"}]}' \
+  | ./target/release/review --ai-provider gemini
 ```
 
-## Development
+## Configuration
 
-This project was built using Gemini CLI. If you're using other development agents, make sure they follow the guidance in GEMINI.md.
-Please, make sure your code is working before sending PR. Make sure it can be built without warnings, all tests pass, run cargo fmt and clippy.
-If you're changing AI-related parts, please, run at least several code reviews.
-Development got much faster these days, but testing is as important as ever.
+```toml
+[ai]
+provider = "gemini"
+model = "gemini-2.5-flash"        # Free tier. Use gemini-2.5-pro or gemini-3.1-pro-preview if you have quota
+max_input_tokens = 900000
+max_interactions = 100
+temperature = 1.0
+
+[git]
+repository_path = "/path/to/NietzscheDB"
+
+[review]
+concurrency = 4
+worktree_dir = "review_trees"
+timeout_seconds = 3600
+
+[prompts]
+path = "third_party/prompts/nietzschedb"
+```
+
+### Supported AI Providers
+
+| Provider | Model | Free Tier | Notes |
+|----------|-------|-----------|-------|
+| Gemini | `gemini-2.5-flash` | Yes | Fast, good quality |
+| Gemini | `gemini-2.5-pro` | Yes (limited) | Best free option |
+| Gemini | `gemini-3.1-pro-preview` | No (paid only) | Highest quality |
+| Claude | `claude-sonnet-4-5` | No | Requires Anthropic API key |
+
+## NietzscheDB-Specific Prompts
+
+Located in `third_party/prompts/nietzschedb/`:
+
+- **review-core.md** — Main analysis protocol (context gathering, regression analysis, verification)
+- **severity.md** — Severity levels (Critical: Poincare violations, bincode corruption; High: panics, deadlocks)
+- **technical-patterns.md** — NietzscheDB patterns (storage format, concurrency model, AQL parsing, common bugs)
+- **inline-template.md** — Output format (plain text, quoted diff, question-based feedback)
+
+## Architecture
+
+Same as upstream Sashiko:
+
+- **Daemon** (`sashiko`): Queue manager, web UI, coordinates reviews
+- **CLI** (`sashiko-cli`): Submit commits, check status, view results
+- **Review binary** (`review`): Standalone reviewer — reads JSON from stdin, runs AI analysis, outputs JSON
+
+## Upstream
+
+- Original: [sashiko-dev/sashiko](https://github.com/sashiko-dev/sashiko)
+- Prompts: [masoncl/review-prompts](https://github.com/masoncl/review-prompts)
 
 ## License
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+Apache License 2.0 — same as upstream.

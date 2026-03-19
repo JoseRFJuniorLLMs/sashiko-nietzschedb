@@ -280,10 +280,17 @@ impl Worker {
     }
 
     pub async fn run(&mut self, patchset: Value) -> Result<WorkerResult> {
-        let system_prompt = PromptRegistry::get_system_identity().to_string();
+        let use_cache = self.cache_name.is_some();
+        let system_prompt = if use_cache {
+            // Cache mode: prompts are pre-loaded in the cache, just use identity
+            PromptRegistry::get_system_identity().to_string()
+        } else {
+            // No cache: inline all prompt content into the system message
+            self.prompts.build_context().await?
+        };
         let initial_user_message = self
             .prompts
-            .get_user_task_prompt(self.cache_name.is_some(), self.series_range.clone())
+            .get_user_task_prompt(use_cache, self.series_range.clone())
             .await?;
 
         // Extract and append patch content

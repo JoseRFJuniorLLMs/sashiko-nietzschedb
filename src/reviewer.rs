@@ -117,8 +117,8 @@ impl Reviewer {
         let provider = create_provider(&settings).expect("Failed to create AI provider");
 
         // Initialize CacheManager
-        // Assuming prompts are in "third_party/prompts/kernel" in CWD.
-        let prompts_dir = PathBuf::from("third_party/prompts/kernel");
+        // Assuming prompts are in "third_party/prompts/nietzschedb" in CWD.
+        let prompts_dir = PathBuf::from("third_party/prompts/nietzschedb");
 
         // We need tool definitions for the cache.
         // We use dummy paths for ToolBox here because we only need declarations,
